@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wys1992.github.io/vinson_property/sitemap.xml
