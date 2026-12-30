@@ -203,7 +203,7 @@
     color: #FFF; font-size: 20px; display: grid; place-items: center;
   }
   .gallery-wrap { position: relative; aspect-ratio: 16/10; background: #161C18; overflow: hidden; }
-  .gallery-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gallery-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
   .gal-nav {
     position: absolute; top: 50%; transform: translateY(-50%);
     width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,0.52);
@@ -215,6 +215,70 @@
     position: absolute; left: 14px; bottom: 12px;
     background: rgba(0,0,0,0.62); color: #FFF; padding: 5px 11px;
     border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .gal-zoom-btn {
+    position: absolute; right: 14px; bottom: 12px;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.66); color: #FFF; padding: 6px 12px;
+    border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.22); backdrop-filter: blur(4px);
+    min-height: 36px; transition: background 0.15s ease;
+  }
+  .gal-zoom-btn:hover { background: rgba(27,47,35,0.92); }
+  .gal-zoom-btn svg { width: 15px; height: 15px; }
+
+  /* Fullscreen Zoom Lightbox */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(10,12,11,0.96);
+    display: none; flex-direction: column;
+    user-select: none; -webkit-user-select: none;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; gap: 12px; z-index: 10;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.65), rgba(0,0,0,0));
+  }
+  .lightbox-counter {
+    color: #FFF; font-size: 13px; font-weight: 600;
+    background: rgba(255,255,255,0.14); padding: 6px 12px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .lightbox-controls { display: flex; align-items: center; gap: 6px; }
+  .lb-btn {
+    min-width: 44px; height: 44px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); color: #FFF;
+    font-size: 20px; font-weight: 600; display: grid; place-items: center;
+    padding: 0 12px; transition: background 0.15s ease;
+  }
+  .lb-btn:hover { background: rgba(255,255,255,0.26); }
+  .lb-zoom-readout { font-size: 13px; min-width: 56px; }
+  .lightbox-stage {
+    flex: 1; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none; cursor: zoom-in;
+  }
+  .lightbox-stage.zoomed { cursor: grab; }
+  .lightbox-stage.zoomed.dragging { cursor: grabbing; }
+  .lightbox-img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    transform-origin: center center; will-change: transform;
+    -webkit-user-drag: none; user-select: none;
+  }
+  .lb-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(0,0,0,0.52); color: #FFF;
+    font-size: 26px; display: grid; place-items: center; z-index: 5;
+    border: 1px solid rgba(255,255,255,0.16);
+  }
+  .lb-nav:hover { background: rgba(255,255,255,0.22); }
+  .lb-prev { left: 14px; }
+  .lb-next { right: 14px; }
+  .lightbox-hint {
+    text-align: center; padding: 10px 16px 16px;
+    font-size: 12px; color: rgba(255,255,255,0.68);
   }
   .thumbs {
     display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 4px;
@@ -332,10 +396,37 @@
       <button class="gal-nav gal-prev" id="galPrev" aria-label="Previous photo">&#8249;</button>
       <button class="gal-nav gal-next" id="galNext" aria-label="Next photo">&#8250;</button>
       <div class="gal-counter" id="galCounter">1 / 1</div>
+      <button class="gal-zoom-btn" id="galZoomBtn" type="button" aria-label="Zoom photo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          <line x1="11" y1="8" x2="11" y2="14"></line>
+          <line x1="8" y1="11" x2="14" y2="11"></line>
+        </svg>
+        <span>Zoom</span>
+      </button>
     </div>
     <div id="modalThumbs" class="thumbs"></div>
     <div id="modalContent" class="modal-content"></div>
   </div>
+</div>
+
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Zoomable photo viewer">
+  <div class="lightbox-top">
+    <div class="lightbox-counter" id="lbCounter">1 / 1</div>
+    <div class="lightbox-controls">
+      <button class="lb-btn" id="lbZoomOut" type="button" aria-label="Zoom out">&minus;</button>
+      <button class="lb-btn lb-zoom-readout" id="lbZoomReset" type="button" aria-label="Reset zoom">100%</button>
+      <button class="lb-btn" id="lbZoomIn" type="button" aria-label="Zoom in">+</button>
+      <button class="lb-btn" id="lbClose" type="button" aria-label="Close zoom viewer">&times;</button>
+    </div>
+  </div>
+  <div class="lightbox-stage" id="lbStage">
+    <img class="lightbox-img" id="lbImg" src="" alt="Zoomed property photo" draggable="false">
+    <button class="lb-nav lb-prev" id="lbPrev" type="button" aria-label="Previous photo">&#8249;</button>
+    <button class="lb-nav lb-next" id="lbNext" type="button" aria-label="Next photo">&#8250;</button>
+  </div>
+  <div class="lightbox-hint">Pinch, scroll, or double-tap to zoom &middot; Drag to pan &middot; Swipe at 100% to switch</div>
 </div>
 
 <footer>
@@ -611,6 +702,7 @@ function openModal(item) {
 }
 
 function closeModal() {
+  closeLightbox();
   document.getElementById('modalBackdrop').classList.remove('open');
   document.body.style.overflow = '';
 }
@@ -618,7 +710,280 @@ document.getElementById('modalClose').addEventListener('click', closeModal);
 document.getElementById('modalBackdrop').addEventListener('click', e => {
   if (e.target.id === 'modalBackdrop') closeModal();
 });
+
+// Fullscreen zoomable lightbox (pinch, wheel, double-tap, pan, swipe)
+const lbEl = document.getElementById('lightbox');
+const lbStage = document.getElementById('lbStage');
+const lbImg = document.getElementById('lbImg');
+const lbCounter = document.getElementById('lbCounter');
+const lbPrev = document.getElementById('lbPrev');
+const lbNext = document.getElementById('lbNext');
+const lbZoomReset = document.getElementById('lbZoomReset');
+
+let lbOpen = false;
+let lbScale = 1;
+let lbTx = 0;
+let lbTy = 0;
+const LB_MIN = 1;
+const LB_MAX = 4;
+
+function getLbBounds(scale) {
+  const stageRect = lbStage.getBoundingClientRect();
+  const baseW = lbImg.offsetWidth || stageRect.width;
+  const baseH = lbImg.offsetHeight || stageRect.height;
+  return {
+    maxX: Math.max(0, (baseW * scale - stageRect.width) / 2),
+    maxY: Math.max(0, (baseH * scale - stageRect.height) / 2)
+  };
+}
+
+function clampLb(tx, ty, scale) {
+  if (scale <= 1.001) return { x: 0, y: 0 };
+  const b = getLbBounds(scale);
+  return {
+    x: Math.max(-b.maxX, Math.min(b.maxX, tx)),
+    y: Math.max(-b.maxY, Math.min(b.maxY, ty))
+  };
+}
+
+function applyLbTransform(animate) {
+  lbImg.style.transition = animate ? 'transform 0.18s ease-out' : 'none';
+  lbImg.style.transform = 'translate3d(' + lbTx + 'px, ' + lbTy + 'px, 0) scale(' + lbScale + ')';
+  lbStage.classList.toggle('zoomed', lbScale > 1.01);
+  lbZoomReset.textContent = Math.round(lbScale * 100) + '%';
+}
+
+function setLbZoom(nextScale, focusClientX, focusClientY, animate) {
+  const prevScale = lbScale;
+  const target = Math.max(LB_MIN, Math.min(LB_MAX, nextScale));
+  if (target <= 1.01) {
+    lbScale = 1;
+    lbTx = 0;
+    lbTy = 0;
+    applyLbTransform(animate);
+    return;
+  }
+  if (typeof focusClientX === 'number' && typeof focusClientY === 'number' && prevScale > 0) {
+    const rect = lbStage.getBoundingClientRect();
+    const cx = focusClientX - (rect.left + rect.width / 2);
+    const cy = focusClientY - (rect.top + rect.height / 2);
+    const ratio = target / prevScale;
+    lbTx = cx - (cx - lbTx) * ratio;
+    lbTy = cy - (cy - lbTy) * ratio;
+  }
+  lbScale = target;
+  const c = clampLb(lbTx, lbTy, lbScale);
+  lbTx = c.x;
+  lbTy = c.y;
+  applyLbTransform(animate);
+}
+
+function syncLightboxPhoto() {
+  if (!currentItem) return;
+  const photos = currentItem.photos && currentItem.photos.length ? currentItem.photos : [''];
+  currentSlide = ((currentSlide % photos.length) + photos.length) % photos.length;
+  lbImg.src = photos[currentSlide];
+  lbCounter.textContent = (currentSlide + 1) + ' / ' + photos.length;
+  lbPrev.style.display = photos.length > 1 ? 'grid' : 'none';
+  lbNext.style.display = photos.length > 1 ? 'grid' : 'none';
+  lbScale = 1;
+  lbTx = 0;
+  lbTy = 0;
+  applyLbTransform(false);
+}
+
+function openLightbox() {
+  if (!currentItem) return;
+  const photos = currentItem.photos && currentItem.photos.length ? currentItem.photos : [];
+  if (!photos.length || !photos[currentSlide]) return;
+  lbOpen = true;
+  syncLightboxPhoto();
+  lbEl.classList.add('open');
+}
+
+function closeLightbox() {
+  if (!lbOpen) return;
+  lbOpen = false;
+  lbEl.classList.remove('open');
+  lbScale = 1;
+  lbTx = 0;
+  lbTy = 0;
+  applyLbTransform(false);
+}
+
+function stepLightbox(delta) {
+  if (!currentItem) return;
+  currentSlide += delta;
+  updateGallery();
+  syncLightboxPhoto();
+}
+
+document.getElementById('modalHeroImg').addEventListener('click', openLightbox);
+document.getElementById('galZoomBtn').addEventListener('click', openLightbox);
+document.getElementById('lbClose').addEventListener('click', closeLightbox);
+document.getElementById('lbZoomIn').addEventListener('click', () => setLbZoom(lbScale + 0.75, null, null, true));
+document.getElementById('lbZoomOut').addEventListener('click', () => setLbZoom(lbScale - 0.75, null, null, true));
+lbZoomReset.addEventListener('click', () => setLbZoom(1, null, null, true));
+lbPrev.addEventListener('click', e => { e.stopPropagation(); stepLightbox(-1); });
+lbNext.addEventListener('click', e => { e.stopPropagation(); stepLightbox(1); });
+
+lbStage.addEventListener('dblclick', e => {
+  if (e.target.closest('button')) return;
+  setLbZoom(lbScale > 1.05 ? 1 : 2.5, e.clientX, e.clientY, true);
+});
+
+lbStage.addEventListener('wheel', e => {
+  if (!lbOpen) return;
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 0.3 : -0.3;
+  setLbZoom(lbScale + delta, e.clientX, e.clientY, false);
+}, { passive: false });
+
+// Mouse pan when zoomed
+let mouseDragging = false;
+let mouseStartX = 0, mouseStartY = 0, startTx = 0, startTy = 0;
+lbStage.addEventListener('mousedown', e => {
+  if (e.target.closest('button') || lbScale <= 1.01) return;
+  mouseDragging = true;
+  mouseStartX = e.clientX;
+  mouseStartY = e.clientY;
+  startTx = lbTx;
+  startTy = lbTy;
+  lbStage.classList.add('dragging');
+});
+window.addEventListener('mousemove', e => {
+  if (!mouseDragging) return;
+  const c = clampLb(startTx + (e.clientX - mouseStartX), startTy + (e.clientY - mouseStartY), lbScale);
+  lbTx = c.x;
+  lbTy = c.y;
+  applyLbTransform(false);
+});
+window.addEventListener('mouseup', () => {
+  mouseDragging = false;
+  lbStage.classList.remove('dragging');
+});
+
+// Touch pinch-to-zoom, pan when zoomed, swipe when 1x, and double-tap zoom
+let pinchStartDist = 0;
+let pinchStartScale = 1;
+let pinchMidX = 0, pinchMidY = 0;
+let pinchStartTx = 0, pinchStartTy = 0;
+let touchMode = 'none';
+let touchStartX = 0, touchStartY = 0;
+let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
+
+function touchDist(t1, t2) {
+  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+}
+
+lbStage.addEventListener('touchstart', e => {
+  if (e.target.closest('button')) return;
+  if (e.touches.length === 2) {
+    touchMode = 'pinch';
+    pinchStartDist = Math.max(1, touchDist(e.touches[0], e.touches[1]));
+    pinchStartScale = lbScale;
+    pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    pinchStartTx = lbTx;
+    pinchStartTy = lbTy;
+  } else if (e.touches.length === 1) {
+    const t = e.touches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+    startTx = lbTx;
+    startTy = lbTy;
+    touchMode = lbScale > 1.01 ? 'pan' : 'swipe';
+  }
+}, { passive: true });
+
+lbStage.addEventListener('touchmove', e => {
+  if (!lbOpen) return;
+  if (touchMode === 'pinch' && e.touches.length === 2) {
+    e.preventDefault();
+    const d = touchDist(e.touches[0], e.touches[1]);
+    const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    const nextScale = Math.max(LB_MIN, Math.min(LB_MAX, pinchStartScale * (d / pinchStartDist)));
+    const rect = lbStage.getBoundingClientRect();
+    const cx = pinchMidX - (rect.left + rect.width / 2);
+    const cy = pinchMidY - (rect.top + rect.height / 2);
+    const ratio = nextScale / pinchStartScale;
+    const nextTx = cx - (cx - pinchStartTx) * ratio + (mx - pinchMidX);
+    const nextTy = cy - (cy - pinchStartTy) * ratio + (my - pinchMidY);
+    lbScale = nextScale;
+    const c = clampLb(nextTx, nextTy, lbScale);
+    lbTx = c.x;
+    lbTy = c.y;
+    applyLbTransform(false);
+  } else if (touchMode === 'pan' && e.touches.length === 1) {
+    e.preventDefault();
+    const t = e.touches[0];
+    const c = clampLb(startTx + (t.clientX - touchStartX), startTy + (t.clientY - touchStartY), lbScale);
+    lbTx = c.x;
+    lbTy = c.y;
+    applyLbTransform(false);
+  }
+}, { passive: false });
+
+lbStage.addEventListener('touchend', e => {
+  if (e.target.closest('button')) return;
+  if (touchMode === 'swipe' && e.changedTouches.length === 1 && e.touches.length === 0) {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if (Math.abs(dx) > 55 && Math.abs(dy) < 60 && currentItem && currentItem.photos.length > 1) {
+      stepLightbox(dx < 0 ? 1 : -1);
+      touchMode = 'none';
+      return;
+    }
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      const now = Date.now();
+      if (now - lastTapTime < 280 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 40) {
+        setLbZoom(lbScale > 1.05 ? 1 : 2.5, t.clientX, t.clientY, true);
+        lastTapTime = 0;
+      } else {
+        lastTapTime = now;
+        lastTapX = t.clientX;
+        lastTapY = t.clientY;
+      }
+    }
+  } else if (touchMode === 'pan' && e.changedTouches.length === 1 && e.touches.length === 0) {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      const now = Date.now();
+      if (now - lastTapTime < 280 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 40) {
+        setLbZoom(1, null, null, true);
+        lastTapTime = 0;
+      } else {
+        lastTapTime = now;
+        lastTapX = t.clientX;
+        lastTapY = t.clientY;
+      }
+    }
+  }
+  if (e.touches.length === 0) touchMode = 'none';
+});
+
+window.addEventListener('resize', () => {
+  if (!lbOpen) return;
+  const c = clampLb(lbTx, lbTy, lbScale);
+  lbTx = c.x;
+  lbTy = c.y;
+  applyLbTransform(false);
+});
+
 document.addEventListener('keydown', e => {
+  if (lbOpen) {
+    if (e.key === 'Escape') { closeLightbox(); return; }
+    if (e.key === 'ArrowRight') { stepLightbox(1); return; }
+    if (e.key === 'ArrowLeft') { stepLightbox(-1); return; }
+    if (e.key === '+' || e.key === '=') { setLbZoom(lbScale + 0.75, null, null, true); return; }
+    if (e.key === '-') { setLbZoom(lbScale - 0.75, null, null, true); return; }
+    if (e.key === '0') { setLbZoom(1, null, null, true); return; }
+    return;
+  }
   if (e.key === 'Escape') closeModal();
   if (e.key === 'ArrowRight' && document.getElementById('modalBackdrop').classList.contains('open')) { currentSlide++; updateGallery(); }
   if (e.key === 'ArrowLeft' && document.getElementById('modalBackdrop').classList.contains('open')) { currentSlide--; updateGallery(); }
